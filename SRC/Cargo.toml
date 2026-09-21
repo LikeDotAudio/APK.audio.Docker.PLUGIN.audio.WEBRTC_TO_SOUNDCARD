@@ -2,11 +2,11 @@
 name = "apkaudio-webrtc-to-soundcard"
 version = "0.1.0"
 edition.workspace = true
-workspace = "../../APK:plugins:Build/SRC"
+workspace = "../../../discovery/SRC"
 description = "Receives Opus over WebRTC and plays it out as a system sound card"
 
 [dependencies]
-apkaudio-contracts = { path = "../../APK:BareMetal/SRC/contracts/rust" }
+apkaudio-contracts = { path = "../../../BareMetal/SRC/contracts/rust" }
 cpal = "0.15"
 audiopus = "0.2"
 webrtc = "0.17"
