@@ -10,6 +10,7 @@
 //! userspace process can. It plays into an output device you name, and
 //! `devices` documents the loopback and null-sink setups that make that device
 //! visible to the rest of the system as a recordable card.
+pub mod card_state;
 pub mod decode;
 pub mod devices;
 pub mod format;

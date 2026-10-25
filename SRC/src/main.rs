@@ -2,7 +2,9 @@
 // MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
 //! `webrtc-to-soundcard` -- answer a peer and play it out of a card.
 use anyhow::{Context, Result};
-use apkaudio_webrtc_to_soundcard::{devices, playback, session, signal};
+use apkaudio_contracts::agent_state::AgentState;
+use apkaudio_webrtc_to_soundcard::{card_state, devices, playback, session, signal};
+use cpal::traits::DeviceTrait;
 use clap::Parser;
 
 #[derive(Parser)]
@@ -12,7 +14,7 @@ struct Args {
     #[arg(long)]
     list_devices: bool,
 
-    /// Output device, by exact name or unambiguous substring. Default: the host default.
+    /// Output device, by exact name or unambiguous substring. Default: APK_SOUNDCARD_DEVICE, else the host default.
     ///
     /// Point this at a loopback or null sink to be a card the whole system can
     /// record from -- see the note in `devices`.
@@ -32,6 +34,9 @@ struct Args {
     #[arg(long, default_value = "stun:stun.l.google.com:19302")]
     stun: String,
 }
+
+/// The module token on the bus: `APK.audio/System/Protocols/soundcard_out/…`.
+const TOKEN: &str = "soundcard_out";
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -53,11 +58,42 @@ async fn main() -> Result<()> {
     // not connect with nothing logged anywhere.
     signal::check_room(&args.room, session::ROLE)?;
 
-    let device = devices::resolve(args.device.as_deref())?;
+    // NO CARD IS A STATE, NOT A CRASH — see `card_state`.
+    let status = card_state::CardState::connect(TOKEN, &args.broker, args.broker_port).await?;
+    let mut said = String::new();
+    // `--device`, else APK_SOUNDCARD_DEVICE (the compose file's knob). Empty —
+    // compose's default — is no choice at all: the host default.
+    let from_env = std::env::var("APK_SOUNDCARD_DEVICE").ok();
+    let wanted = args.device.as_deref().or(from_env.as_deref()).filter(|d| !d.trim().is_empty());
     // `stream` is not Send and must outlive the call: it stays on this thread
     // and stopping it is what stops the card.
-    let (stream, sink) = playback::start(&device).context("could not start playback")?;
-    tracing::info!(rate = stream.rate, channels = stream.channels, "playing out");
+    let (name, stream, sink) = loop {
+        let opened = devices::resolve(wanted).and_then(|device| {
+            let name = device.name().unwrap_or_else(|_| "<unnameable>".to_owned());
+            playback::start(&device).context("could not start playback").map(|(st, sk)| (name, st, sk))
+        });
+        match opened {
+            Ok(triple) => break triple,
+            Err(e) => {
+                let why = format!("{e:#}");
+                if why != said {
+                    let names: Vec<String> = devices::list().unwrap_or_default().into_iter().map(|d| d.name).collect();
+                    let detail = format!(
+                        "no playback: {why} — wanted {}; set APK_SOUNDCARD_DEVICE to one of: {}; retrying every {}s",
+                        wanted.unwrap_or("the host default"),
+                        card_state::suggestions(&names),
+                        card_state::RETRY.as_secs()
+                    );
+                    tracing::warn!("{detail}");
+                    status.say(AgentState::Unavailable, &detail).await;
+                    said = why;
+                }
+                tokio::time::sleep(card_state::RETRY).await;
+            }
+        }
+    };
+    tracing::info!(device = %name, rate = stream.rate, channels = stream.channels, "playing out");
+    status.say(AgentState::Listening, &format!("playing out of {name}")).await;
 
     // Opus runs on its own thread -- see the note on `decode_loop`.
     let (packet_tx, packet_rx) = tokio::sync::mpsc::unbounded_channel();
