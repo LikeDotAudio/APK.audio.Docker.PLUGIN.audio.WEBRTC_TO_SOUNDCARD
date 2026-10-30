@@ -1,15 +1,93 @@
 # APK:plugin:SOUNDCARD_OUT
 
-Receive WebRTC audio and play it on a sound card, one container.
+Receive WebRTC audio and play it on a sound card, one container. One peer to
+one card: a WebRTC audio track → Opus decode → conform to whatever the card
+opened at → a cpal output stream, with the SDP and ICE carried over MQTT. The
+sending half is `PLUGIN.SOUNDCARD_IN`.
+
+It does not create a kernel sound card — no userspace process can. Point it at
+an ALSA loopback (`modprobe snd-aloop`, `--device Loopback`) or a PipeWire
+null sink to make the stream recordable by the rest of the box
+(`SRC/src/devices.rs`).
 
 | | |
 |---|---|
-| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `APK:discovery` |
-| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.WEBRTC_TO_SOUNDCARD.git) — bin `webrtc-to-soundcard`; built by the shared plugin image |
-| **Profile** | `sound` |
-| **Talks to** | the broker only |
+| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: the service `soundcard-out` `extends` `plugin-host` in `PODS/POD.THICK/DISCOVERY.Engine/Docker/plugin-base.yml` and runs a binary from the shared plugin image `DISCOVERY.Engine/Docker/Dockerfile` builds (it links `libasound2` and `libopus`) |
+| **Container** | `Plugin-SOUNDCARD_OUT`, compose project `apk-audio`, profile `sound`, host networking (ICE), `/dev/snd` + group `audio`, healthcheck disabled |
+| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.WEBRTC_TO_SOUNDCARD.git) — crate `apkaudio-webrtc-to-soundcard`, bin `webrtc-to-soundcard` (`SRC/src/main.rs`), a member of the `DISCOVERY.Engine/SRC` cargo workspace |
+| **Talks to** | the broker (signalling and state), the STUN server (`--stun`, default `stun:stun.l.google.com:19302`), and the offering peer over WebRTC |
 
-A real binary that nothing ran until PLAN-3316.01. Moved into its own container by PLAN-3316.01.
+A real binary that nothing ran until PLAN-3316.01. Moved into its own container
+by PLAN-3316.01.
+
+## Run, build, test
+
+```bash
+COMPOSE_PROFILES=sound docker compose -f 'PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD_OUT/Docker/docker-compose.yml' up -d --build
+
+# From PODS/POD.THICK/DISCOVERY.Engine/SRC (the workspace root):
+cargo test -p apkaudio-webrtc-to-soundcard
+cargo run -p apkaudio-webrtc-to-soundcard -- --list-devices    # every output device, then exit
+cargo run -p apkaudio-webrtc-to-soundcard -- --help
+```
+
+| Flag / variable | Default | What |
+|---|---|---|
+| `--device` / `APK_SOUNDCARD_DEVICE` | the host default | output device, exact name or unambiguous substring; the flag wins, empty means default |
+| `--broker`, `--broker-port` | `127.0.0.1`, `1883` | compose passes `APK_BAREMETAL_MQTT_HOST` / `_PORT` |
+| `--room` / `APK_SOUNDCARD_ROOM` (compose) | `default` | one topic segment; the sender must use the same room |
+| `--stun` | `stun:stun.l.google.com:19302` | ICE server |
+
+The binary takes everything on argv and the environment. **Nothing in this crate
+reads `SRC/config.ini`**; it is a description of the knobs, kept under the
+section `[webrtc-to-soundcard]`.
+
+## On the bus
+
+| Topic | Kept? | What |
+|---|---|---|
+| `APK.audio/Audio/WebRTC/{room}/answerer` | no | this side's answer and ICE candidates |
+| `APK.audio/Audio/WebRTC/{room}/offerer` | no | subscribed: the peer's offer and candidates |
+| `APK.audio/System/Protocols/soundcard_out/incoming/state` | retained | `listening` once the card is open, `unavailable` while none opens — also the last will |
+| `APK.audio/System/Protocols/soundcard_out/incoming/detail` | retained | why: the device opened, or the error and the devices that would open |
+
+It is not built on `apk-plugin-runner`, so it publishes no `incoming/api`,
+telemetry, self test or retained config.
+
+## When something goes wrong
+
+- **No card that opens is a state, not a crash** (`SRC/src/card_state.rs`):
+  `unavailable` + why + which devices would open, retried every 30 s.
+- The status session's broker is retried every 2 s, never fatal.
+- A bad `--room` is refused before any card is opened (`signal::check_room`).
+- An empty ring plays silence, not stale memory (`SRC/src/playback.rs`).
+- A rejected candidate is logged and skipped; a bad offer or a signalling error
+  returns from `main` with exit 1, and `restart: unless-stopped` restarts the
+  container.
+- It waits for an offer and never asks for one: if the sender published its
+  offer before this side subscribed, the call does not connect until the sender
+  restarts.
+
+## Philosophy
+
+- **One peer, one card, one direction.** Playback only; it plays into a device
+  you name and does not pretend to be a kernel card (`SRC/src/lib.rs`,
+  `SRC/src/devices.rs`).
+- **The receiver answers.** It has no media of its own, so it waits for an
+  offer; two receivers on one room simply never connect, which beats two cards
+  fighting over one stream (`SRC/src/session.rs`).
+- **The audio callback never locks and never allocates.** A single-producer /
+  single-consumer ring is the only synchronisation (`SRC/src/playback.rs`);
+  Opus decodes on its own OS thread (`session::decode_loop`).
+- **Say the state, do not crash-loop** (`SRC/src/card_state.rs`).
+- **A retained offer is a stale offer** — signalling is unretained; only the
+  conclusions `state` and `detail` are kept.
+
+Twin: `PLUGIN.SOUNDCARD_IN` — `card_state.rs` is kept identical in both.
+
+## Plans
+
+Plans live only in `Documentation/🛣Roadmap/roadmap.htm` at the root of APK.audio.
 
 ---
 
