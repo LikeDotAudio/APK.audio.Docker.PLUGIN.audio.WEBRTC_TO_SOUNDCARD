@@ -15,15 +15,16 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 | **Silence, not stale memory.** An empty ring plays zeros. | the output callback in `playback::start` (`:44`). |
 | **Opus off the async runtime.** Decoding runs on its own OS thread. | `decode_loop`, `session.rs:150`. |
 | **Say the state, do not crash-loop.** A card that will not open is `unavailable` + why + which devices would open, retried every 30 s. | `card_state.rs` (`RETRY`, `:25`); the open loop in [`SRC/src/main.rs`](../../SRC/src/main.rs). |
+| **On the runner, like every plugin.** The runner owns config, last will, `incoming/api`, telemetry and the self-test door; this crate owns the card and the call. Its status session uses the client id `apk-plugin-soundcard_out-card-<pid>` so it never kicks the runner's `apk-plugin-soundcard_out-<pid>` off the broker. | [`SRC/src/main.rs`](../../SRC/src/main.rs) `apk_plugin_runner::serve`; [`SRC/src/self_test.rs`](../../SRC/src/self_test.rs); `CardState::connect`. |
 | **One statement of a topic.** Topics come from `apkaudio_contracts::topics`; a bad room is refused before a card opens. | `topics_for`, `check_room` (`signal.rs:69`, `:86`). |
 
 ## Where the code bends a rule
 
-* **Every plugin is on `apk-plugin-runner`.** As committed, this binary is not: no `incoming/api`, no
-  self test on the bus, no retained config, healthcheck disabled. PLAN-3402.01 (another session, in
-  progress) moves it onto the runner.
+* **The healthcheck.** The binary now writes the runner's health file, but the compose file still
+  disables the healthcheck it was given while it did not.
 * **No silent success.** If the decoder cannot be created, `decode_loop` logs `decoder unavailable`
   and returns; the process stays up saying `listening` with nothing played.
 * **Broker credentials.** `signal::connect` does not set `APK_MQTT_USERNAME` / `APK_MQTT_PASSWORD`
   (the card-state session does), so signalling fails on a broker that requires auth.
-* **Declared config is read config.** [`SRC/config.ini`](../../SRC/config.ini) is read by nothing.
+* **Declared config is read config.** [`SRC/config.ini`](../../SRC/config.ini) is published by the
+  runner but no key in it is read.

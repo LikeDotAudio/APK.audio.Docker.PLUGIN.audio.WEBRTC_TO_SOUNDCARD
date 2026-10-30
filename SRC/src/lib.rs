@@ -16,4 +16,5 @@ pub mod devices;
 pub mod format;
 pub mod playback;
 pub mod session;
+pub mod self_test;
 pub mod signal;

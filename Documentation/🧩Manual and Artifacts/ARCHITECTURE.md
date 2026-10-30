@@ -20,7 +20,8 @@ COMPOSE_PROFILES=sound docker compose -f PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD
 
 | File | What |
 |---|---|
-| [`SRC/src/main.rs`](../../SRC/src/main.rs) | args, room check, card open loop, decoder thread, then signalling and the session |
+| [`SRC/src/main.rs`](../../SRC/src/main.rs) | args and room check, then `apk_plugin_runner::serve` with one agent, `run_playback`: the card open loop, decoder thread, signalling and the session on a tokio runtime |
+| [`SRC/src/self_test.rs`](../../SRC/src/self_test.rs) | the runner's self-test door: room refusal, frame shape, 48 kHz identity |
 | [`SRC/src/devices.rs`](../../SRC/src/devices.rs) | `list`, `resolve` (exact name, else unambiguous substring, else host default) |
 | [`SRC/src/playback.rs`](../../SRC/src/playback.rs) | `start`: cpal output stream + 200 ms SPSC ring; `Sink::push` conforms and writes |
 | [`SRC/src/decode.rs`](../../SRC/src/decode.rs) | `OpusStream`: decode and conceal, 48 kHz stereo, 20 ms |
@@ -42,4 +43,4 @@ MQTT  APK.audio/Audio/WebRTC/{room}/answerer  ◀─ hello, answer, ice (this si
 2. Once open, `listening` is retained, the decoder thread starts, signalling connects, and `hello` is
    said.
 3. An offer is answered; ICE trickles both ways; `on_track` spawns `read_track`. A signalling or
-   peer-connection error ends the process; Docker restarts it.
+   peer-connection error returns the runner's agent; the runner exits and Docker restarts it.
