@@ -24,7 +24,5 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
   disables the healthcheck it was given while it did not.
 * **No silent success.** If the decoder cannot be created, `decode_loop` logs `decoder unavailable`
   and returns; the process stays up saying `listening` with nothing played.
-* **Broker credentials.** `signal::connect` does not set `APK_MQTT_USERNAME` / `APK_MQTT_PASSWORD`
-  (the card-state session does), so signalling fails on a broker that requires auth.
 * **Declared config is read config.** [`SRC/config.ini`](../../SRC/config.ini) is published by the
   runner but no key in it is read.
