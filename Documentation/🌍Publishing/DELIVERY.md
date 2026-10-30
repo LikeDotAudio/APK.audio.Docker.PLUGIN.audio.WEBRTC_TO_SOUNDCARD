@@ -27,7 +27,7 @@ is pushed with every other submodule by `.apk.scripts/deploy_all.py` at the APK.
 
 ## Not automated
 
-* No CI builds or tests it; no test exercises a real card or a real call.
+* CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the SDK's reusable plugin
+  workflow; no test exercises a real card or a real call.
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
-* The compose healthcheck is disabled (the binary is not on the runner as committed).
 * `snd-aloop` is loaded by hand on the host when a loopback card is wanted.

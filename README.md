@@ -15,7 +15,7 @@ null sink to make the stream recordable by the rest of the box
 | | |
 |---|---|
 | **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: the service `soundcard-out` `extends` `plugin-host` in `PODS/POD.THICK/DISCOVERY.Engine/Docker/plugin-base.yml` and runs a binary from the shared plugin image `DISCOVERY.Engine/Docker/Dockerfile` builds (it links `libasound2` and `libopus`) |
-| **Container** | `Plugin-SOUNDCARD_OUT`, compose project `apk-audio`, profile `sound`, host networking (ICE), `/dev/snd` + group `audio`, healthcheck disabled |
+| **Container** | `Plugin-SOUNDCARD_OUT`, compose project `apk-audio`, profile `sound`, host networking (ICE), `/dev/snd` + group `audio`, the base `apk-plugin-health` healthcheck |
 | **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.WEBRTC_TO_SOUNDCARD.git) — crate `apkaudio-webrtc-to-soundcard`, bin `webrtc-to-soundcard` (`SRC/src/main.rs`), a member of the `DISCOVERY.Engine/SRC` cargo workspace |
 | **Talks to** | the broker (signalling and state), the STUN server (`--stun`, default `stun:stun.l.google.com:19302`), and the offering peer over WebRTC |
 
