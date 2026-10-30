@@ -19,6 +19,12 @@ services:
       file: "../../../DISCOVERY.Engine/Docker/plugin-base.yml"
       service: plugin-host
     container_name: Plugin-SOUNDCARD_OUT
+    # WHAT THIS IS, said by the container itself (PLAN-3409.01): DockTor reads
+    # these with docker inspect, so its purpose and endpoint panes keep no list.
+    labels:
+      audio.apk.purpose: "WebRTC audio played on a sound card"
+      audio.apk.purpose.what: "webrtc-to-soundcard with /dev/snd, joining room APK_SOUNDCARD_ROOM over the broker and playing what it receives on the ALSA default output. It exits if that output cannot be opened."
+      audio.apk.purpose.why: "The other half of SOUNDCARD_IN: audio from a browser or another node comes out of this machine's speakers."
     command: ["webrtc-to-soundcard", "--broker", "${APK_BAREMETAL_MQTT_HOST:-127.0.0.1}", "--broker-port", "${APK_BAREMETAL_MQTT_PORT:-1883}", "--room", "${APK_SOUNDCARD_ROOM:-default}"]
     profiles: [sound]
     # WHICH CARD. Empty is the ALSA default, which on the bench host is card 0,
