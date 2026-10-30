@@ -3,7 +3,8 @@
 //! The peer connection: one Opus track in, answered rather than offered.
 //!
 //! THIS SIDE ALWAYS ANSWERS. It has no media of its own and cannot know when a
-//! session is wanted, so it waits for an offer on the room and replies to it.
+//! session is wanted, so it says `hello` on the room, waits for an offer and
+//! replies to it.
 //! Two receivers on one room is a misconfiguration that simply never connects,
 //! which is the failure you want over two cards fighting for one stream.
 //!
@@ -93,7 +94,10 @@ async fn read_track(track: Arc<TrackRemote>, packets: UnboundedSender<bytes::Byt
 /// Wait for an offer, answer it, and service candidates until the call drops.
 pub async fn run(pc: Arc<RTCPeerConnection>, mut sig: Signalling) -> Result<()> {
     publish_candidates(&pc, sig.sender.clone());
-    tracing::info!("waiting for an offer");
+    // ASK. The offer is unretained, so a sender that started first has
+    // already said it to nobody; `hello` makes it say it again (see `signal`).
+    sig.send(&Signal::Hello).await?;
+    tracing::info!("hello sent, waiting for an offer");
 
     while let Some(msg) = sig.inbox.recv().await {
         match msg {
@@ -112,6 +116,7 @@ pub async fn run(pc: Arc<RTCPeerConnection>, mut sig: Signalling) -> Result<()> 
                 }
             }
             Signal::Answer { .. } => tracing::warn!("ignoring an answer: this agent is the answerer"),
+            Signal::Hello => tracing::warn!("ignoring a hello: this agent is the answerer"),
         }
     }
     Ok(())

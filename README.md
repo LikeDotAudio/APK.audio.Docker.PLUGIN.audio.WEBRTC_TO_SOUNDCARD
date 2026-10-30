@@ -46,7 +46,7 @@ section `[webrtc-to-soundcard]`.
 
 | Topic | Kept? | What |
 |---|---|---|
-| `APK.audio/Audio/WebRTC/{room}/answerer` | no | this side's answer and ICE candidates |
+| `APK.audio/Audio/WebRTC/{room}/answerer` | no | this side's `hello`, answer and ICE candidates |
 | `APK.audio/Audio/WebRTC/{room}/offerer` | no | subscribed: the peer's offer and candidates |
 | `APK.audio/System/Protocols/soundcard_out/incoming/state` | retained | `listening` once the card is open, `unavailable` while none opens — also the last will |
 | `APK.audio/System/Protocols/soundcard_out/incoming/detail` | retained | why: the device opened, or the error and the devices that would open |
@@ -64,9 +64,9 @@ telemetry, self test or retained config.
 - A rejected candidate is logged and skipped; a bad offer or a signalling error
   returns from `main` with exit 1, and `restart: unless-stopped` restarts the
   container.
-- It waits for an offer and never asks for one: if the sender published its
-  offer before this side subscribed, the call does not connect until the sender
-  restarts.
+- It asks for the offer: once subscribed it says `{"type": "hello"}`, and the
+  sender says its (unretained) offer again, so starting after the sender, or
+  restarting after a call ends, still connects (`session::run`).
 
 ## Philosophy
 
