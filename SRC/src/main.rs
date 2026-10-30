@@ -3,7 +3,7 @@
 //! `webrtc-to-soundcard` -- answer a peer and play it out of a card.
 use anyhow::{Context, Result};
 use apkaudio_contracts::agent_state::AgentState;
-use apkaudio_webrtc_to_soundcard::{card_state, devices, playback, session, signal};
+use apkaudio_webrtc_to_soundcard::{card_state, decode, devices, playback, session, signal};
 use cpal::traits::DeviceTrait;
 use clap::Parser;
 
@@ -148,12 +148,16 @@ async fn call(args: Args, broker: String, broker_port: u16) -> Result<()> {
             }
         }
     };
+    // NO DECODER IS A FAILURE, NOT A STATE: unlike a missing card there is
+    // nothing to wait for. Made before `listening` is said, so the process
+    // never claims to play out while unable to decode a packet.
+    let decoder = decode::OpusStream::new().context("no Opus decoder, so nothing could be played")?;
     tracing::info!(device = %name, rate = stream.rate, channels = stream.channels, "playing out");
     status.say(AgentState::Listening, &format!("playing out of {name}")).await;
 
     // Opus runs on its own thread -- see the note on `decode_loop`.
     let (packet_tx, packet_rx) = tokio::sync::mpsc::unbounded_channel();
-    std::thread::spawn(move || session::decode_loop(packet_rx, sink));
+    std::thread::spawn(move || session::decode_loop(decoder, packet_rx, sink));
 
     let signalling = signal::connect(&broker, broker_port, &args.room, session::ROLE).await?;
     let pc = session::build(&args.stun, packet_tx).await?;

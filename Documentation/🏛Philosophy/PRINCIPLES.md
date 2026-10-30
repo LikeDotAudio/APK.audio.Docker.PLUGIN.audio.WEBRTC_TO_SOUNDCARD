@@ -13,7 +13,8 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 | **A retained offer is a stale offer.** Signalling is never retained; only the conclusions `state` and `detail` are. | `SignalSender::send` (retain `false`), `signal.rs:106`; [`SRC/src/card_state.rs`](../../SRC/src/card_state.rs). |
 | **The audio callback never locks and never allocates.** A single-producer / single-consumer ring is the only synchronisation; overflow is dropped and counted, never blocked on. | [`SRC/src/playback.rs`](../../SRC/src/playback.rs) `Sink::push` (`:101`), `RING_MS` (`:26`). |
 | **Silence, not stale memory.** An empty ring plays zeros. | the output callback in `playback::start` (`:44`). |
-| **Opus off the async runtime.** Decoding runs on its own OS thread. | `decode_loop`, `session.rs:150`. |
+| **Opus off the async runtime.** Decoding runs on its own OS thread. | `decode_loop`, `session.rs:156`. |
+| **No silent success.** A decoder that cannot be created ends the process (the container restarts); it is made before `listening` is said. A missing card, by contrast, is a state. | `call` in [`SRC/src/main.rs`](../../SRC/src/main.rs) (`OpusStream::new()?` before `AgentState::Listening`). |
 | **Say the state, do not crash-loop.** A card that will not open is `unavailable` + why + which devices would open, retried every 30 s. | `card_state.rs` (`RETRY`, `:25`); the open loop in [`SRC/src/main.rs`](../../SRC/src/main.rs). |
 | **On the runner, like every plugin.** The runner owns config, last will, `incoming/api`, telemetry and the self-test door; this crate owns the card and the call. Its status session uses the client id `apk-plugin-soundcard_out-card-<pid>` so it never kicks the runner's `apk-plugin-soundcard_out-<pid>` off the broker. | [`SRC/src/main.rs`](../../SRC/src/main.rs) `apk_plugin_runner::serve`; [`SRC/src/self_test.rs`](../../SRC/src/self_test.rs); `CardState::connect`. |
 | **One statement of a topic.** Topics come from `apkaudio_contracts::topics`; a bad room is refused before a card opens. | `topics_for`, `check_room` (`signal.rs:69`, `:86`). |
@@ -22,7 +23,5 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 
 * **The healthcheck.** The binary now writes the runner's health file, but the compose file still
   disables the healthcheck it was given while it did not.
-* **No silent success.** If the decoder cannot be created, `decode_loop` logs `decoder unavailable`
-  and returns; the process stays up saying `listening` with nothing played.
 * **Declared config is read config.** [`SRC/config.ini`](../../SRC/config.ini) is published by the
   runner but no key in it is read.

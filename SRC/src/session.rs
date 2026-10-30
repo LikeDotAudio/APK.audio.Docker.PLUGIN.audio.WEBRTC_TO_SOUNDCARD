@@ -147,14 +147,17 @@ fn publish_candidates(pc: &Arc<RTCPeerConnection>, sender: SignalSender) {
 ///
 /// Runs on its own OS thread for the reason the capture bridge encodes on one:
 /// Opus is CPU-bound and must not sit on a tokio worker.
-pub fn decode_loop(mut packets: tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>, mut out: Sink) {
-    let mut stream = match decode::OpusStream::new() {
-        Ok(s) => s,
-        Err(e) => {
-            tracing::error!(error = %e, "decoder unavailable");
-            return;
-        }
-    };
+///
+/// The decoder is made by the CALLER, before the card is announced
+/// `listening`: a decoder that cannot be created is an error `call` returns,
+/// so the process exits and the container restarts, rather than staying up
+/// saying `listening` with nothing able to play (LOOSE-plugin-soundcard_out-if-the-opus,
+/// the mirror of the IN side's encoder fix).
+pub fn decode_loop(
+    mut stream: decode::OpusStream,
+    mut packets: tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>,
+    mut out: Sink,
+) {
     let mut frames = 0u64;
     let mut samples = 0u64;
     while let Some(packet) = packets.blocking_recv() {

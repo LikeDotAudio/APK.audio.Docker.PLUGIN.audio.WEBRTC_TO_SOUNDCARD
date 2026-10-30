@@ -86,6 +86,9 @@ Docker restarts the container.
   single-consumer ring is the only synchronisation (`SRC/src/playback.rs`);
   Opus decodes on its own OS thread (`session::decode_loop`).
 - **Say the state, do not crash-loop** (`SRC/src/card_state.rs`).
+- **No silent success.** A missing card is a state to wait out; a missing Opus decoder is not.
+  `call` (`SRC/src/main.rs`) creates the decoder before it says `listening`, and a failure
+  ends the process so the container restarts, never a `listening` that plays nothing.
 - **A retained offer is a stale offer** — signalling is unretained; only the
   conclusions `state` and `detail` are kept.
 
