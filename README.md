@@ -10,6 +10,8 @@ an ALSA loopback (`modprobe snd-aloop`, `--device Loopback`) or a PipeWire
 null sink to make the stream recordable by the rest of the box
 (`SRC/src/devices.rs`).
 
+**Wiki:** [Documentation/README.md](Documentation/README.md) — principles, architecture and delivery, each checked against the code.
+
 | | |
 |---|---|
 | **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: the service `soundcard-out` `extends` `plugin-host` in `PODS/POD.THICK/DISCOVERY.Engine/Docker/plugin-base.yml` and runs a binary from the shared plugin image `DISCOVERY.Engine/Docker/Dockerfile` builds (it links `libasound2` and `libopus`) |
