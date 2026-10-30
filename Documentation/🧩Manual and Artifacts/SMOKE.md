@@ -4,7 +4,7 @@ Is `PLUGIN.SOUNDCARD_OUT` deployed? Written by `.apk.scripts/smoke.py` from the 
 
 ← [Wiki home](../README.md)
 
-**✅ PASS** — 2/2 checks, since 2026-10-30 12:50 EDT
+**✅ PASS** — 2/2 checks, since 2026-10-30 12:51 EDT
 
 | Check | Target | Result | Detail |
 |---|---|---|---|
@@ -13,4 +13,4 @@ Is `PLUGIN.SOUNDCARD_OUT` deployed? Written by `.apk.scripts/smoke.py` from the 
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD_OUT`
 
-<!-- smoke:sig 7512b486d819 since 2026-10-30 12:50 EDT -->
+<!-- smoke:sig cc88b76dba7c since 2026-10-30 12:51 EDT -->
