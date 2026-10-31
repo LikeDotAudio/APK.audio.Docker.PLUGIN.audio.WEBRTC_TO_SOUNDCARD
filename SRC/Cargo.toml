@@ -11,7 +11,7 @@ apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", ta
 # and `settings` are written once, in SOUNDCARD_IN, and re-exported by `lib.rs`.
 # A sibling by rev, the plugin_standalone.py convention (DANTE -> RAVENNA); the
 # engine workspace's [patch] points it back at members/PLUGIN.SOUNDCARD_IN.
-apkaudio-soundcard-to-webrtc = { git = "https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.SOUNDCARD_TO_WEBRTC", rev = "c98eba68a3b0880b2c1ac70e67e0900bf1bf636c" }
+apkaudio-soundcard-to-webrtc = { git = "https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.SOUNDCARD_TO_WEBRTC", rev = "bbde44303f3597438bb510adcccd1b735d5a751c" }
 cpal = "0.15"
 audiopus = "0.2"
 webrtc = "0.17"
