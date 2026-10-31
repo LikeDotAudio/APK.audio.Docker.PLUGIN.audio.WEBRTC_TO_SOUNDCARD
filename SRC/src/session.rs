@@ -105,6 +105,10 @@ pub async fn run(pc: Arc<RTCPeerConnection>, mut sig: Signalling) -> Result<()> 
     // (RP-09), and a turn that never comes — this task wedged on an await — is
     // what the runner's watchdog exits 75 for.
     let mut alive = tokio::time::interval(TICK_EVERY);
+    // THE SAME OFFER TWICE is not a new call: this side's `hello` and the
+    // sender's first offer can cross, and the sender then says the offer again.
+    // Answering it once is the whole job (tests/offer_answer.rs found the race).
+    let mut answered_offer: Option<String> = None;
     loop {
         apk_plugin_runner::tick();
         let msg = tokio::select! {
@@ -115,7 +119,11 @@ pub async fn run(pc: Arc<RTCPeerConnection>, mut sig: Signalling) -> Result<()> 
             },
         };
         match msg {
+            Signal::Offer { sdp } if answered_offer.as_deref() == Some(sdp.as_str()) => {
+                tracing::debug!("the same offer again, already answered; ignored");
+            }
             Signal::Offer { sdp } => {
+                answered_offer = Some(sdp.clone());
                 let offer = RTCSessionDescription::offer(sdp)?;
                 pc.set_remote_description(offer).await?;
                 let answer = pc.create_answer(None).await?;
