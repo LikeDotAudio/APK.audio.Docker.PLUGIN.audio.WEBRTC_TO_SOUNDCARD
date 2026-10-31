@@ -28,7 +28,7 @@ is pushed with every other submodule by `.apk.scripts/deploy_all.py` at the APK.
 ## Not automated
 
 * CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the SDK's reusable plugin
-  workflow pinned at `@sdk-v0.5`; no test exercises a real card. The call itself is tested in
+  workflow pinned at `@sdk-v0.7`; no test exercises a real card. The call itself is tested in
   process (`SRC/tests/offer_answer.rs`).
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
 * `snd-aloop` is loaded by hand on the host when a loopback card is wanted.
@@ -47,3 +47,4 @@ the running container on the next `up-stack.sh` of the plugins (needs owner).
 - **CI pinned** — `plugin-ci.yml@sdk-v0.5`. Standalone CI needs the next SDK tag (Session, plugin-volumes.yml) — publishing tags: needs owner.
 - **Shared volumes included** — `Docker/docker-compose.yml` includes `DISCOVERY.Engine/Docker/plugin-volumes.yml`; `docker compose config` byte-identical before and after.
 - **Compose `extends` / patched image build** — Kept by design (PRINCIPLES.md).
+- **SDK tag `sdk-v0.7`** (a39c9f5 → 7a0d5bc) — `SRC/Cargo.toml` (runner and contracts) and `.github/workflows/ci.yml` (`plugin-ci.yml@sdk-v0.7`). SOUNDCARD_IN is pushed now (its remote HEAD bbde443 holds `c98eba6`), but the standalone build still fails: `git archive HEAD`, extracted alone, `cd SRC && cargo test` (2026-10-31) stops at `E0432 unresolved import apk_plugin_runner::session` in `apkaudio-soundcard-to-webrtc` — the pinned rev `c98eba6` builds against `sdk-v0.5`, which has no `session`. The fix is the rev → SOUNDCARD_IN bbde443 (on `sdk-v0.7`). The monorepo build is unaffected (engine `[patch]`).
