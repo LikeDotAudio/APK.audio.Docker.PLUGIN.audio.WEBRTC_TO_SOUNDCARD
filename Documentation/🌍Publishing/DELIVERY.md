@@ -28,6 +28,21 @@ is pushed with every other submodule by `.apk.scripts/deploy_all.py` at the APK.
 ## Not automated
 
 * CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the SDK's reusable plugin
-  workflow; no test exercises a real card or a real call.
+  workflow pinned at `@sdk-v0.5`; no test exercises a real card. The call itself is tested in
+  process (`SRC/tests/offer_answer.rs`).
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
 * `snd-aloop` is loaded by hand on the host when a loopback card is wanted.
+
+## Delivered from the 2026-10-30 audit
+
+Part of the plugin image (`apk-plugins:local`, DISCOVERY.Engine) as `Plugin-SOUNDCARD_OUT`; reaches
+the running container on the next `up-stack.sh` of the plugins (needs owner).
+
+- **One shared WebRTC link** — `SRC/src/signal.rs`, `card_state.rs`, `settings.rs` deleted; `SRC/src/lib.rs` `pub use apkaudio_soundcard_to_webrtc::{card_state, settings, signal}` from SOUNDCARD_IN by git rev (`SRC/Cargo.toml`). The rev is SOUNDCARD_IN's pushed `df2ec34`; inside the monorepo the engine `[patch]` (handoff to DISCOVERY.Engine: `plugin_standalone.py --apply` writes it, plus a Cargo.lock refresh) builds the local copy. Needs owner: push SOUNDCARD_IN and repin the rev to its HEAD for a standalone build. Verified: `cargo test` in `SRC/` (local `[patch]`) — 14 unit + 1 integration passed.
+- **Loopback contract test** — `SRC/tests/offer_answer.rs`: SOUNDCARD_IN's real offerer against this answerer over `signal::loopback()`; asserts hello → offer → answer, candidates both ways, and both peer connections `Connected` (0.05 s, no broker).
+- **Versioned signalling** — `Signal` travels as `{"v":1,"type":…}` (SOUNDCARD_IN `signal::encode`/`decode`); documented in SOUNDCARD_IN's ARCHITECTURE.md as the WebRTC signalling Published Language.
+- **Copied test fixed** — the `soundcard_in` assertion left with the copy; `SRC/src/lib.rs` tests `the_shipped_config_is_read_under_this_token`, `the_card_state_topics_are_soundcard_out_s`, `this_half_answers` assert this crate's own token.
+- **One session constructor** — card state and signalling use the runner's `Session` options. Kept by design: separate connections (PRINCIPLES.md).
+- **CI pinned** — `plugin-ci.yml@sdk-v0.5`. Standalone CI needs the next SDK tag (Session, plugin-volumes.yml) — publishing tags: needs owner.
+- **Shared volumes included** — `Docker/docker-compose.yml` includes `DISCOVERY.Engine/Docker/plugin-volumes.yml`; `docker compose config` byte-identical before and after.
+- **Compose `extends` / patched image build** — Kept by design (PRINCIPLES.md).

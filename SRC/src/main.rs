@@ -186,7 +186,7 @@ async fn call(settings: settings::Settings, broker: String, broker_port: u16) ->
     let (packet_tx, packet_rx) = tokio::sync::mpsc::unbounded_channel();
     std::thread::spawn(move || session::decode_loop(decoder, packet_rx, sink));
 
-    let signalling = signal::connect(&broker, broker_port, &settings.room, session::ROLE).await?;
+    let signalling = signal::connect(TOKEN, &broker, broker_port, &settings.room, session::ROLE).await?;
     let pc = session::build(&settings.stun, packet_tx).await?;
     session::run(pc, signalling).await
 }

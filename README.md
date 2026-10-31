@@ -42,7 +42,7 @@ cargo run -p apkaudio-webrtc-to-soundcard -- --help
 
 `SRC/config.ini` (compiled in; `APK_PLUGIN_CONFIG` names a file instead) holds
 the defaults for `room`, `stun` and `device`; the flags and `APK_SOUNDCARD_DEVICE`
-override them ([`SRC/src/settings.rs`](SRC/src/settings.rs)). The config
+override them ([`SRC/src/settings.rs`](../PLUGIN.SOUNDCARD_IN/SRC/src/settings.rs)). The config
 `apk-plugin-runner` publishes retained at `…/soundcard_out/config` is that file with
 the values the process actually runs with written in.
 
@@ -64,7 +64,7 @@ Docker restarts the container.
 
 ## When something goes wrong
 
-- **No card that opens is a state, not a crash** (`SRC/src/card_state.rs`):
+- **No card that opens is a state, not a crash** (SOUNDCARD_IN `SRC/src/card_state.rs`):
   `unavailable` + why + which devices would open, retried every 30 s.
 - The status and signalling sessions reconnect on the contract's `broker_backoff` curves (a refusal backs off to a minute and says why), never fatal; the session loop ticks the runner's stall clock every 10 s.
 - A bad `--room` is refused before any card is opened (`signal::check_room`).
@@ -87,14 +87,14 @@ Docker restarts the container.
 - **The audio callback never locks and never allocates.** A single-producer /
   single-consumer ring is the only synchronisation (`SRC/src/playback.rs`);
   Opus decodes on its own OS thread (`session::decode_loop`).
-- **Say the state, do not crash-loop** (`SRC/src/card_state.rs`).
+- **Say the state, do not crash-loop** (SOUNDCARD_IN `SRC/src/card_state.rs`).
 - **No silent success.** A missing card is a state to wait out; a missing Opus decoder is not.
   `call` (`SRC/src/main.rs`) creates the decoder before it says `listening`, and a failure
   ends the process so the container restarts, never a `listening` that plays nothing.
 - **A retained offer is a stale offer** — signalling is unretained; only the
   conclusions `state` and `detail` are kept.
 
-Twin: `PLUGIN.SOUNDCARD_IN` — `card_state.rs` is kept identical in both.
+Shared: `signal`, `card_state` and `settings` are `PLUGIN.SOUNDCARD_IN`'s modules, re-exported by `SRC/src/lib.rs` (one copy of the link); `SRC/tests/offer_answer.rs` runs SOUNDCARD_IN's offerer against this answerer.
 
 ## Plans
 

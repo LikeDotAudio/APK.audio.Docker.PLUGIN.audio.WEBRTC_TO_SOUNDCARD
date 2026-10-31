@@ -26,9 +26,10 @@ COMPOSE_PROFILES=sound docker compose -f PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD
 | [`SRC/src/playback.rs`](../../SRC/src/playback.rs) | `start`: cpal output stream + 200 ms SPSC ring; `Sink::push` conforms and writes |
 | [`SRC/src/decode.rs`](../../SRC/src/decode.rs) | `OpusStream`: decode and conceal, 48 kHz stereo, 20 ms |
 | [`SRC/src/format.rs`](../../SRC/src/format.rs) | `conform`: 48 kHz stereo → whatever the card opened at |
-| [`SRC/src/signal.rs`](../../SRC/src/signal.rs) | MQTT signalling, the same protocol as SOUNDCARD_IN |
+| [`SRC/src/signal.rs`](../../../PLUGIN.SOUNDCARD_IN/SRC/src/signal.rs) | MQTT signalling — SOUNDCARD_IN's module, re-exported (`pub use` in `SRC/src/lib.rs`); the versioned wire form is tabled in SOUNDCARD_IN's ARCHITECTURE.md |
 | [`SRC/src/session.rs`](../../SRC/src/session.rs) | `build` (recvonly transceiver, `on_track` → `read_track`), `run` (hello, answer, candidates), `decode_loop` |
-| [`SRC/src/card_state.rs`](../../SRC/src/card_state.rs) | retained `incoming/state` + `incoming/detail`; identical to SOUNDCARD_IN's |
+| [`SRC/src/card_state.rs`](../../../PLUGIN.SOUNDCARD_IN/SRC/src/card_state.rs) | retained `incoming/state` + `incoming/detail` — SOUNDCARD_IN's module, re-exported |
+| [`SRC/tests/offer_answer.rs`](../../SRC/tests/offer_answer.rs) | the contract test: SOUNDCARD_IN's offerer against this answerer over `signal::loopback()`, hello → offer → answer → ice → connected |
 
 ## Data flow
 
