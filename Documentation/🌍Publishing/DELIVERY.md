@@ -28,7 +28,7 @@ is pushed with every other submodule by `.apk.scripts/deploy_all.py` at the APK.
 ## Not automated
 
 * CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the SDK's reusable plugin
-  workflow pinned at `@sdk-v0.7`; no test exercises a real card. The call itself is tested in
+  workflow pinned at `@sdk-v0.9`; no test exercises a real card. The call itself is tested in
   process (`SRC/tests/offer_answer.rs`).
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
 * `snd-aloop` is loaded by hand on the host when a loopback card is wanted.
@@ -48,3 +48,4 @@ the running container on the next `up-stack.sh` of the plugins (needs owner).
 - **Shared volumes included** — `Docker/docker-compose.yml` includes `DISCOVERY.Engine/Docker/plugin-volumes.yml`; `docker compose config` byte-identical before and after.
 - **Compose `extends` / patched image build** — Kept by design (PRINCIPLES.md).
 - **SDK tag `sdk-v0.7`** (a39c9f5 → 7a0d5bc) — `SRC/Cargo.toml` (runner and contracts) and `.github/workflows/ci.yml` (`plugin-ci.yml@sdk-v0.7`). SOUNDCARD_IN is taken by rev `bbde443` (pushed, on `sdk-v0.7`; 1467d67 — the earlier rev `c98eba6` was on `sdk-v0.5`, which has no `session`, and the standalone build stopped at E0432). Verified 2026-10-31: `git archive HEAD`, extracted alone, `cd SRC && cargo test` — 14 + 1 pass.
+- **SDK `sdk-v0.9`** (PLAN-3432.01) — `SRC/Cargo.toml` takes the SDK at `tag = "sdk-v0.9"`; `.github/workflows/ci.yml` calls `plugin-ci.yml@sdk-v0.9`; PLUGIN.SOUNDCARD_IN at `2443498` (each released on `sdk-v0.9`). Verified 2026-10-31: the tree alone (`git archive`, no `.cargo` patch) against GitHub, `cargo test --workspace --locked` in `SRC` — 15 pass; one `apkaudio-contracts` in the lock.
