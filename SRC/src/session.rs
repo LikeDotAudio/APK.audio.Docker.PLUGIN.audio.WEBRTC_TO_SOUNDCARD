@@ -14,6 +14,7 @@
 use crate::{decode, playback::Sink};
 use anyhow::Result;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::mpsc::UnboundedSender;
 use webrtc::api::APIBuilder;
 use webrtc::api::interceptor_registry::register_default_interceptors;
@@ -99,7 +100,20 @@ pub async fn run(pc: Arc<RTCPeerConnection>, mut sig: Signalling) -> Result<()> 
     sig.send(&Signal::Hello).await?;
     tracing::info!("hello sent, waiting for an offer");
 
-    while let Some(msg) = sig.inbox.recv().await {
+    // A call that is up says nothing on signalling for as long as it lasts, so
+    // the loop also turns on a timer: every turn ticks the runner's stall clock
+    // (RP-09), and a turn that never comes — this task wedged on an await — is
+    // what the runner's watchdog exits 75 for.
+    let mut alive = tokio::time::interval(TICK_EVERY);
+    loop {
+        apk_plugin_runner::tick();
+        let msg = tokio::select! {
+            _ = alive.tick() => continue,
+            msg = sig.inbox.recv() => match msg {
+                Some(msg) => msg,
+                None => break,
+            },
+        };
         match msg {
             Signal::Offer { sdp } => {
                 let offer = RTCSessionDescription::offer(sdp)?;
@@ -178,3 +192,7 @@ pub fn decode_loop(
         }
     }
 }
+
+/// How often the session loop turns with nothing to read, to tick the runner's
+/// stall clock. A fraction of the runner's default 120 s stall window.
+pub const TICK_EVERY: Duration = Duration::from_secs(10);

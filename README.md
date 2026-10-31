@@ -52,7 +52,7 @@ the values the process actually runs with written in.
 |---|---|---|
 | `APK.audio/Audio/WebRTC/{room}/answerer` | no | this side's `hello`, answer and ICE candidates |
 | `APK.audio/Audio/WebRTC/{room}/offerer` | no | subscribed: the peer's offer and candidates |
-| `APK.audio/System/Protocols/soundcard_out/incoming/state` | retained | `listening` once the card is open, `unavailable` while none opens — also the last will |
+| `APK.audio/System/Protocols/soundcard_out/incoming/state` | retained | `listening` once the card is open, `unavailable` while none opens — the runner's last will says `unavailable` on the same leaf |
 | `APK.audio/System/Protocols/soundcard_out/incoming/detail` | retained | why: the device opened, or the error and the devices that would open |
 
 It is built on `apk-plugin-runner` (PLAN-3402.01): the runner publishes the
@@ -66,7 +66,7 @@ Docker restarts the container.
 
 - **No card that opens is a state, not a crash** (`SRC/src/card_state.rs`):
   `unavailable` + why + which devices would open, retried every 30 s.
-- The status session's broker is retried every 2 s, never fatal.
+- The status and signalling sessions reconnect on the contract's `broker_backoff` curves (a refusal backs off to a minute and says why), never fatal; the session loop ticks the runner's stall clock every 10 s.
 - A bad `--room` is refused before any card is opened (`signal::check_room`).
 - An empty ring plays silence, not stale memory (`SRC/src/playback.rs`).
 - A rejected candidate is logged and skipped; a bad offer or a signalling error
