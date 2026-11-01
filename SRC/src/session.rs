@@ -80,6 +80,9 @@ async fn read_track(track: Arc<TrackRemote>, packets: UnboundedSender<bytes::Byt
                 if rtp.payload.is_empty() {
                     continue;
                 }
+                // TRAFFIC, counted for the loopback telemetry (ROAD-3478): one
+                // RTP packet of the sender's audio taken off the track.
+                apk_plugin_runner::loopback::packet_received();
                 if packets.send(rtp.payload).is_err() {
                     return;
                 }
