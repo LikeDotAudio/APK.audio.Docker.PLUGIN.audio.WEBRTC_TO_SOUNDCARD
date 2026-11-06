@@ -5,13 +5,13 @@ edition = "2024"
 description = "Receives Opus over WebRTC and plays it out as a system sound card"
 
 [dependencies]
-apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.0" }
-apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.0" }
+apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.1" }
+apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.1" }
 # THE WEBRTC LINK, from the sending half (audit 2026-10-30): `signal`, `card_state`
 # and `settings` are written once, in SOUNDCARD_IN, and re-exported by `lib.rs`.
 # A sibling by rev, the plugin_standalone.py convention (DANTE -> RAVENNA); the
 # engine workspace's [patch] points it back at members/PLUGIN.SOUNDCARD_IN.
-apkaudio-soundcard-to-webrtc = { git = "https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.SOUNDCARD_TO_WEBRTC", rev = "8f7247129e90ea8b79fd3ecfd950d3d36863844e" }
+apkaudio-soundcard-to-webrtc = { git = "https://github.com/LikeDotAudio/APK.audio.Docker.PLUGIN.audio.SOUNDCARD_TO_WEBRTC", rev = "2808e57bae26c16b2402999bccac0bd7d9a991a0" }
 cpal = "0.15"
 audiopus = "0.2"
 webrtc = "0.17"
