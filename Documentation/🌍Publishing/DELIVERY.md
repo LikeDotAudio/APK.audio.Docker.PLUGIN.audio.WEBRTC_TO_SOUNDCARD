@@ -50,5 +50,12 @@ the running container on the next `up-stack.sh` of the plugins (needs owner).
 - **SDK tag `sdk-v0.7`** (a39c9f5 → 7a0d5bc) — `SRC/Cargo.toml` (runner and contracts) and `.github/workflows/ci.yml` (`plugin-ci.yml@sdk-v0.7`). SOUNDCARD_IN is taken by rev `bbde443` (pushed, on `sdk-v0.7`; 1467d67 — the earlier rev `c98eba6` was on `sdk-v0.5`, which has no `session`, and the standalone build stopped at E0432). Verified 2026-10-31: `git archive HEAD`, extracted alone, `cd SRC && cargo test` — 14 + 1 pass.
 - **SDK `sdk-v0.9`** (PLAN-3432.01) — `SRC/Cargo.toml` takes the SDK at `tag = "sdk-v0.9"`; `.github/workflows/ci.yml` calls `plugin-ci.yml@sdk-v0.9`; PLUGIN.SOUNDCARD_IN at `2443498` (each released on `sdk-v0.9`). Verified 2026-10-31: the tree alone (`git archive`, no `.cargo` patch) against GitHub, `cargo test --workspace --locked` in `SRC` — 15 pass; one `apkaudio-contracts` in the lock.
 
+## Delivered 2026-11-11 – 2026-11-12
+
+From this repository's own commits (the commit message is the record):
+
+- pin sdk-v2.4 and the providers re-released on it (ROAD-3731: contracts 2.4.0 published) (`d449c07`)
+- ROAD-3731: error/warn prints go through apk_plugin_runner::elog! (5 lines) so they reach System/Log/<token>/<level> (`db123ff`)
+
 ## Releases
 - **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
