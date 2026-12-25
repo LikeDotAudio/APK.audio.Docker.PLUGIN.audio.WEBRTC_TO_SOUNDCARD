@@ -1,5 +1,7 @@
 # APK:plugin:SOUNDCARD_OUT
 
+**Documentation:** [Manual](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/MANUAL.md) · [Contracts](Documentation/%F0%9F%A4%9DStandards%20and%20Protocols/CONTRACTS.md) · [Character](Documentation/%F0%9F%8F%9BPhilosophy/CHARACTER.md) · [Development ideas](Documentation/%F0%9F%92%A1Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)
+
 Receive WebRTC audio and play it on a sound card, one container. One peer to
 one card: a WebRTC audio track → Opus decode → conform to whatever the card
 opened at → a cpal output stream, with the SDP and ICE carried over MQTT. The
