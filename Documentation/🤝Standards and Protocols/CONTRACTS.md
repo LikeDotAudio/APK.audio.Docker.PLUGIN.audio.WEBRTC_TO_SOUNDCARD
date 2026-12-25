@@ -57,4 +57,54 @@ The binary is built on `apk-plugin-runner` (the `APK.plugin.SDK` repository). Th
 | Disable | `enabled = false`: the process idles and reports "disabled in config" | `DISCOVERY.Engine/SRC/RUNNER/src/lib.rs:434` |
 | Loopback telemetry | `GET /status` and `GET /telemetry` on `127.0.0.1:8217`; `APK_TELEMETRY_PORT` moves it, `0` turns it off | `agent.toml` `[telemetry]`, `DISCOVERY.Engine/SRC/RUNNER/src/loopback.rs:53` |
 
+## Call rules
+
+| Item | Contract | Kept by |
+|---|---|---|
+| Start | publishes `hello`, then answers the offer; the same offer is answered once | `SRC/src/session.rs:103`, `:125` |
+| Transceiver | audio, receive only | `SRC/src/session.rs:54` |
+| Liveness tick | 10 s | `SRC/src/session.rs:209` |
+| Output | F32, I16, U16; ring of 200 ms; a full ring drops samples | `SRC/src/playback.rs:26`, `:54`, `:101` |
+| Missing card | `unavailable` plus `incoming/detail`, retry every 30 s | `SRC/src/main.rs:169` |
+| Device match | exact name, else a unique case-insensitive part | `SRC/src/devices.rs:45` |
+| `APK_PLUGIN_CONFIG`, `RUST_LOG`, exit codes 1 and 2 | as in PLUGIN.SOUNDCARD_IN | `SRC/src/main.rs:57`, `:80`, `:98` |
+| Shared crate | git `APK.audio.Docker.PLUGIN.audio.SOUNDCARD_TO_WEBRTC`, pinned to revision `94f84d7d752097a04b5014ecfa87c633ecb2c35b` | `SRC/Cargo.toml:14` |
+
+## Exported API
+
+Crate `apkaudio_webrtc_to_soundcard`: modules `decode`, `devices`, `format`, `playback`, `session`, `self_test`; re-exports `card_state`, `settings`, `signal`; `CONFIG_INI`.
+
+Compose runs `webrtc-to-soundcard --broker ... --broker-port ... --room ${APK_SOUNDCARD_ROOM}` with `/dev/snd` and group `audio` (`Docker/docker-compose.yml:39`).
+
+## Container and build
+
+| Item | Contract | Kept by |
+|---|---|---|
+| Compose | project `apk-audio`, service `soundcard-out`, container `Plugin-SOUNDCARD_OUT`, profile `sound`, extends `plugin-host` | `Docker/docker-compose.yml` |
+| Labels | `audio.apk.raise`, `audio.apk.serves`, `audio.apk.purpose` (with `.what`, `.why`) | `Docker/docker-compose.yml` |
+| From `plugin-host` | host network, all capabilities dropped, read-only root, `/tmp` tmpfs, volumes `apk-audio-logs` on `/logs` and `apk-audio-mac-lookup-cache` on `/var/lib/apkaudio/mac`, healthcheck `apk-plugin-health` | `DISCOVERY.Engine/Docker/plugin-base.yml` |
+| Environment from `plugin-host` | `MQTT_HOST` (from `APK_BAREMETAL_MQTT_HOST`, default `127.0.0.1`), `MQTT_PORT` (from `APK_BAREMETAL_MQTT_PORT`, default `1883`), `APK_MQTT_USERNAME`, `APK_MQTT_PASSWORD`, `APK_NODE`, `APK_IMAGE_REV` | `DISCOVERY.Engine/Docker/plugin-base.yml` |
+| CI | reusable workflow `APK.plugin.SDK/.github/workflows/plugin-ci.yml@sdk-v2.5` | `.github/workflows/ci.yml` |
+
+## Self-test checks
+
+Names in the report, kept by `SRC/src/self_test.rs`: `landing_spots_build`, `config_section_still_names_this_module`, `the_default_room_is_one_topic_segment`, `a_bad_room_is_refused`, `the_frame_is_48k_stereo_20ms`, `48k_stereo_is_not_resampled`. The exported entry is `self_test_json(depth_word)`.
+
+## Log lines and problem records (shared runner)
+
+| Topic | Retained | Content | Kept by (engine tree) |
+|---|---|---|---|
+| `APK.audio/System/Log/soundcard_out/{level}` | no | contract `LogLine` | `DISCOVERY.Engine/SRC/RUNNER/src/report.rs:5`, `:273` |
+| `APK.audio/System/Problems/soundcard_out/{key}` | yes, cleared when the fault ends | contract `ProblemRecord` | `DISCOVERY.Engine/SRC/RUNNER/src/report.rs:177`, `:185` |
+
+## Audit coverage
+
+Line-by-line contract audit. Blank lines, punctuation-only lines, comment lines, Rust `use` lines and `#[cfg(test)]` modules were filtered out before reading; their contents are not audited.
+
+Read: `Docker/docker-compose.yml`, `.github/workflows/ci.yml`, `SRC/Cargo.toml`, `SRC/agent.toml`, `SRC/config.ini`, `SRC/src/decode.rs`, `devices.rs`, `format.rs`, `lib.rs`, `main.rs`, `playback.rs`, `self_test.rs`, `session.rs`, `SRC/tests/offer_answer.rs`.
+
+Not read: `README.md` and other `Documentation/` pages, lock files, pictures, `.gitignore`.
+
+The runner line references under `DISCOVERY.Engine/SRC/RUNNER/` belong to another repository. Only those lines and their neighbours were checked, not that whole source.
+
 *Part of APK.audio. MIT Licence.*
